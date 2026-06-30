@@ -1,7 +1,11 @@
 package student;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import game.EscapeState;
 import game.ExplorationState;
+import game.NodeStatus;
 
 public class Explorer {
 
@@ -36,7 +40,52 @@ public class Explorer {
      * @param state the information available at the current state
      */
     public void explore(ExplorationState state) {
-        //TODO : Explore the cavern and find the orb
+        // keeping track of where we have been so we no there is no walk in circles
+        Set<Long> visited = new HashSet<>();
+        
+        // starting our recursive Depth-First Search exploration
+        dfsExplore(state, visited);
+    }
+    /**
+     * recursive helper method for performing a Depth-First Search
+     * * @param state The current state of the explorer.
+     * @param visited set of tile IDs that have already been visited
+     * @return true if the Orb found down this path, false otherwise
+     */
+    private boolean dfsExplore(ExplorationState state, Set<Long> visited) {
+        long currentId = state.getCurrentLocation();
+
+        //if distance to target is 0=standing on the Orb
+        if (state.getDistanceToTarget() == 0) {
+            return true;
+        }
+
+        // marking our current tile as visited
+        visited.add(currentId);
+
+        // looking at all neighboring tiles available to us
+        for (NodeStatus neighbor : state.getNeighbours()) {
+            long neighborId = neighbor.nodeID();
+            
+            // if not visited this neighbor yet, try moving there
+            if (!visited.contains(neighborId)) {
+                
+                // physically move the explorer to the neighbor's tile
+                state.moveTo(neighborId);
+                
+                // recursively look for the orb from this new tile
+                if (dfsExplore(state, visited)) {
+                    return true; // found the orb, exit the recursion
+                }
+                
+                // if dfsExplore returned false, this path was a dead end
+                // must physically walk the explorer back to the current tile
+                state.moveTo(currentId);
+            }
+        }
+        
+        // all paths from this tile were dead ends
+        return false;
     }
 
     /**
