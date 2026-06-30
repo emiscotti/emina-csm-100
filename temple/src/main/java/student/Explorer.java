@@ -1,8 +1,9 @@
 package student;
-
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
-
 import game.EscapeState;
 import game.ExplorationState;
 import game.NodeStatus;
@@ -63,9 +64,20 @@ public class Explorer {
         // marking our current tile as visited
         visited.add(currentId);
 
-        // looking at all neighboring tiles available to us
-        for (NodeStatus neighbor : state.getNeighbours()) {
-            long neighborId = neighbor.nodeID();
+        // I CHANGED AREA, Neighbor sorting logic is added
+        // here converting the collection of neighbors to a list so we can sort them
+        List<NodeStatus> neighbors = new ArrayList<>(state.getNeighbours());
+        
+        // sorting neighbors as closest to the Orb first (Heuristic Optimization)
+        neighbors.sort(new Comparator<NodeStatus>() {
+            @Override
+            public int compare(NodeStatus a, NodeStatus b) {
+                return Integer.compare(a.distanceToTarget(), b.distanceToTarget());
+            }
+        });
+
+        // here looping through our optimized list of neighbors
+        for (NodeStatus neighbor : neighbors) {
             
             // if not visited this neighbor yet, try moving there
             if (!visited.contains(neighborId)) {
