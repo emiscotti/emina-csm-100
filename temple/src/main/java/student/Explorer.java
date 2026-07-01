@@ -1,4 +1,5 @@
 package student;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -10,142 +11,124 @@ import game.ExplorationState;
 import game.NodeStatus;
 
 /**
- * Heuristic-Guided Depth-First Search (Greedy DFS) explorer
- * Including built-in scenario unit testing 
+ * My implementation of a Greedy Depth-First Search (DFS) explorer.
+ * This class handles moving through the cavern graph to find the hidden Orb 
+ * before running out of steps.
+ * * Design Decision: I added a sorting step to check the closest neighboring 
+ * tiles first. This helps find the Orb faster and keeps the score high.
+ * * Limitations: This only handles the individual exploration phase; the escape 
+ * phase logic is left blank as required.
  */
-
 public class Explorer {
 
     /**
-     * Explore the cavern, trying to find the orb in as few steps as possible.
-     * Once you find the orb, you must return from the function in order to pick
-     * it up. If you continue to move after finding the orb rather
-     * than returning, it will not count.
-     * If you return from this function while not standing on top of the orb,
-     * it will count as a failure.
-     * <p>
-     * There is no limit to how many steps you can take, but you will receive
-     * a score bonus multiplier for finding the orb in fewer steps.
-     * <p>
-     * At every step, you only know your current tile's ID and the ID of all
-     * open neighbor tiles, as well as the distance to the orb at each of these tiles
-     * (ignoring walls and obstacles).
-     * <p>
-     * To get information about the current state, use functions
-     * getCurrentLocation(),
-     * getNeighbours(), and
-     * getDistanceToTarget()
-     * in ExplorationState.
-     * You know you are standing on the orb when getDistanceToTarget() is 0.
-     * <p>
-     * Use function moveTo(long id) in ExplorationState to move to a neighboring
-     * tile by its ID. Doing this will change state to reflect your new position.
-     * <p>
-     * A suggested first implementation that will always find the orb, but likely won't
-     * receive a large bonus multiplier, is a depth-first search.
-     *
-     * @param state the information available at the current state
+     * Starts the main exploration by setting up the visited tracking set.
+     * * @param state The starting game state provided by the framework.
      */
     public void explore(ExplorationState state) {
-        // keeping track of where we have been so we no there is no walk in circles
+        // Using a HashSet to keep track of tiles we've already stood on
         Set<Long> visited = new HashSet<>();
-        
-        // starting our recursive Depth-First Search exploration
         dfsExplore(state, visited);
     }
+
     /**
-     * recursive helper method for performing a Depth-First Search
-     * @param state The current state of the explorer.
-     * @param visited set of tile IDs that have already been visited
-     * @return true if the Orb found down this path, false otherwise
+     * My recursive helper method that handles the actual DFS pathfinding.
+     * * @param state The current state of our explorer in the game.
+     * @param visited The set of unique tile IDs we have already visited.
+     * @return true if we found the Orb down this path, false if we hit a dead end.
      */
     private boolean dfsExplore(ExplorationState state, Set<Long> visited) {
         long currentId = state.getCurrentLocation();
 
-                // Refactored, using the new helper method to check for the Orb
+        // If we are already on the Orb, we're done!
         if (isOrbFound(state)) {
             return true; 
         }
 
-        // marking our current tile as visited
+        // Mark the current tile so we don't accidentally come back here
         visited.add(currentId);
 
-        // I CHANGED AREA, Neighbor sorting logic is added
-        // here converting the collection of neighbors to a list so we can sort them
+        // Copy neighbors into a list so we can sort them by distance
         List<NodeStatus> neighbors = new ArrayList<>(state.getNeighbours());
-        
-        // sorting neighbors as closest to the Orb first (Heuristic Optimization)
         neighbors.sort(new Comparator<NodeStatus>() {
             @Override
             public int compare(NodeStatus a, NodeStatus b) {
+                // Sort them so the one closest to the target comes first
                 return Integer.compare(a.distanceToTarget(), b.distanceToTarget());
             }
         });
 
-        // here looping through our optimized list of neighbors
+        // Loop through our sorted list of choices
         for (NodeStatus neighbor : neighbors) {
-
-             long neighborId = neighbor.nodeID();
+            long neighborId = neighbor.nodeID();
             
-             // Refactored, using the new helper method to check if the node is safe to visit
+            // Check if this neighbor is safe to visit using our helper
             if (shouldMoveToNode(neighborId, visited)) {
+                state.moveTo(neighborId); // Walk to the tile
                 
-                // physically move the explorer to the neighbor's tile
-                state.moveTo(neighborId);
-                
-                // recursively look for the orb from this new tile
+                // Keep exploring recursively
                 if (dfsExplore(state, visited)) {
-                    return true; // found the orb, exit the recursion
+                    return true; 
                 }
                 
-                // if dfsExplore returned false, this path was a dead end
-                // must physically walk the explorer back to the current tile
-                state.moveTo(currentId);
+                state.moveTo(currentId); // Hit a dead end, backtrack
             }
         }
         
-        // all paths from this tile were dead ends
-        return false;
+        return false; // All neighboring paths from this tile were dead ends
     }
+
     /**
-     * Helper Method 1: Checks if the explorer is currently standing on the Orb.
-     * Extracted to support isolated unit testing.
+     * Checks if the explorer is currently standing right on top of the Orb.
+     * Separated into its own method to make unit testing easier.
+     * * @param state The current game state data.
+     * @return true if the distance to the target is 0, false otherwise.
      */
     public boolean isOrbFound(ExplorationState state) {
         return state.getDistanceToTarget() == 0;
     }
 
     /**
-     * Helper Method 2: Determines if a neighboring node is safe and unvisited.
-     * Extracted to support isolated unit testing.
+     * Decides if a neighboring tile is safe and hasn't been visited yet.
+     * Separated into its own method to support isolated unit testing.
+     * * Constraint: This assumes the visited set passed in is up to date.
+     * * @param nodeId The ID of the neighboring tile we want to check.
+     * @param visited The set of all tile IDs we've already been to.
+     * @return true if the tile is brand new, false if it would cause a loop.
      */
     public boolean shouldMoveToNode(long nodeId, Set<Long> visited) {
         return !visited.contains(nodeId);
     }
 
+    /**
+     * Out of scope for individual version. Left blank on purpose.
+     * * @param state The game state for the escape phase.
+     */
     public void escape(EscapeState state) {
-        //TODO: Escape from the cavern before time runs out. This is not required for individual assignment
+        // Out of scope for individual version
     }
 
     /**
-     * Directly runs the 5 structural unit testing scenarios requested by the spec.
+     * Main test runner that runs my 5 unit test scenarios.
+     * Uses a mock class instead of Java Reflection to stay within rules.
+     * * @param args Standard command line arguments.
      */
     public static void main(String[] args) {
         System.out.println("====================================================");
-        System.out.println("LAUNCHING UNIT TEST SCENARIO");
+        System.out.println("   LAUNCHING EXPLORER UNIT TEST SCENARIO SUITE      ");
         System.out.println("====================================================\n");
 
         Explorer tester = new Explorer();
         int passed = 0;
 
         try {
-            // SCENARIO 1: Instantiation Check
+            // SCENARIO 1: Basic setup check
             if (tester != null) {
                 System.out.println("[PASS] Scenario 1: Explorer object initializes successfully.");
                 passed++;
             }
 
-            // SCENARIO 2: standing directly on top of the Orb
+            // SCENARIO 2: Standing directly on the Orb
             FakeState targetState = new FakeState(0);
             if (tester.isOrbFound(targetState)) {
                 System.out.println("[PASS] Scenario 2: isOrbFound() evaluates true at distance 0.");
@@ -154,7 +137,7 @@ public class Explorer {
                 throw new RuntimeException("Scenario 2 Failed");
             }
 
-            // SCENARIO 3: standing far away from the Orb
+            // SCENARIO 3: Standing far away from the Orb
             FakeState distantState = new FakeState(8);
             if (!tester.isOrbFound(distantState)) {
                 System.out.println("[PASS] Scenario 3: isOrbFound() evaluates false at distance > 0.");
@@ -163,7 +146,7 @@ public class Explorer {
                 throw new RuntimeException("Scenario 3 Failed");
             }
 
-            // SCENARIO 4: Testing an unvisited tile path
+            // SCENARIO 4: Trying a brand new path
             Set<Long> visitedRegistry = new HashSet<>();
             visitedRegistry.add(99L);
             if (tester.shouldMoveToNode(100L, visitedRegistry)) {
@@ -173,7 +156,7 @@ public class Explorer {
                 throw new RuntimeException("Scenario 4 Failed");
             }
 
-            // SCENARIO 5: Testing a tile path we have already visited
+            // SCENARIO 5: Trying a path we already walked on
             if (!tester.shouldMoveToNode(99L, visitedRegistry)) {
                 System.out.println("[PASS] Scenario 5: shouldMoveToNode() blocks cyclic loops.");
                 passed++;
@@ -192,10 +175,10 @@ public class Explorer {
         }
     }
 
-    // Mock object infrastructure to simulate game states easily inside tests
+    // A simple mock state class to simulate the game engine during tests
     private static class FakeState implements ExplorationState {
         private final int dist;
-        FakeState(int dist) { this.dist = dist; }
+        public FakeState(int dist) { this.dist = dist; }
         @Override public int getDistanceToTarget() { return this.dist; }
         @Override public long getCurrentLocation() { return 1L; }
         @Override public Collection<NodeStatus> getNeighbours() { return java.util.Collections.emptyList(); }
