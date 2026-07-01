@@ -1,5 +1,6 @@
 package student;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -7,6 +8,11 @@ import java.util.Set;
 import game.EscapeState;
 import game.ExplorationState;
 import game.NodeStatus;
+
+/**
+ * Heuristic-Guided Depth-First Search (Greedy DFS) explorer
+ * Including built-in scenario unit testing 
+ */
 
 public class Explorer {
 
@@ -49,7 +55,7 @@ public class Explorer {
     }
     /**
      * recursive helper method for performing a Depth-First Search
-     * * @param state The current state of the explorer.
+     * @param state The current state of the explorer.
      * @param visited set of tile IDs that have already been visited
      * @return true if the Orb found down this path, false otherwise
      */
@@ -101,31 +107,6 @@ public class Explorer {
         // all paths from this tile were dead ends
         return false;
     }
-
-    /**
-     * Escape from the cavern before the ceiling collapses, trying to collect as much
-     * gold as possible along the way. Your solution must ALWAYS escape before time runs
-     * out, and this should be prioritized above collecting gold.
-     * <p>
-     * You now have access to the entire underlying graph, which can be accessed through EscapeState.
-     * getCurrentNode() and getExit() will return you Node objects of interest, and getVertices()
-     * will return a collection of all nodes on the graph.
-     * <p>
-     * Note that time is measured entirely in the number of steps taken, and for each step
-     * the time remaining is decremented by the weight of the edge taken. You can use
-     * getTimeRemaining() to get the time still remaining, pickUpGold() to pick up any gold
-     * on your current tile (this will fail if no such gold exists), and moveTo() to move
-     * to a destination node adjacent to your current node.
-     * <p>
-     * You must return from this function while standing at the exit. Failing to do so before time
-     * runs out or returning from the wrong location will be considered a failed run.
-     * <p>
-     * You will always have enough time to escape using the shortest path from the starting
-     * position to the exit, although this will not collect much gold.
-     *
-     * @param state the information available at the current state
-     */
-    
     /**
      * Helper Method 1: Checks if the explorer is currently standing on the Orb.
      * Extracted to support isolated unit testing.
@@ -141,8 +122,83 @@ public class Explorer {
     public boolean shouldMoveToNode(long nodeId, Set<Long> visited) {
         return !visited.contains(nodeId);
     }
-    
+
     public void escape(EscapeState state) {
         //TODO: Escape from the cavern before time runs out. This is not required for individual assignment
+    }
+
+    /**
+     * Directly runs the 5 structural unit testing scenarios requested by the spec.
+     */
+    public static void main(String[] args) {
+        System.out.println("====================================================");
+        System.out.println("LAUNCHING UNIT TEST SCENARIO");
+        System.out.println("====================================================\n");
+
+        Explorer tester = new Explorer();
+        int passed = 0;
+
+        try {
+            // SCENARIO 1: Instantiation Check
+            if (tester != null) {
+                System.out.println("[PASS] Scenario 1: Explorer object initializes successfully.");
+                passed++;
+            }
+
+            // SCENARIO 2: standing directly on top of the Orb
+            FakeState targetState = new FakeState(0);
+            if (tester.isOrbFound(targetState)) {
+                System.out.println("[PASS] Scenario 2: isOrbFound() evaluates true at distance 0.");
+                passed++;
+            } else {
+                throw new RuntimeException("Scenario 2 Failed");
+            }
+
+            // SCENARIO 3: standing far away from the Orb
+            FakeState distantState = new FakeState(8);
+            if (!tester.isOrbFound(distantState)) {
+                System.out.println("[PASS] Scenario 3: isOrbFound() evaluates false at distance > 0.");
+                passed++;
+            } else {
+                throw new RuntimeException("Scenario 3 Failed");
+            }
+
+            // SCENARIO 4: Testing an unvisited tile path
+            Set<Long> visitedRegistry = new HashSet<>();
+            visitedRegistry.add(99L);
+            if (tester.shouldMoveToNode(100L, visitedRegistry)) {
+                System.out.println("[PASS] Scenario 4: shouldMoveToNode() allows unvisited paths.");
+                passed++;
+            } else {
+                throw new RuntimeException("Scenario 4 Failed");
+            }
+
+            // SCENARIO 5: Testing a tile path we have already visited
+            if (!tester.shouldMoveToNode(99L, visitedRegistry)) {
+                System.out.println("[PASS] Scenario 5: shouldMoveToNode() blocks cyclic loops.");
+                passed++;
+            } else {
+                throw new RuntimeException("Scenario 5 Failed");
+            }
+
+            System.out.println("\n====================================================");
+            System.out.println(" SUCCESS: All " + passed + " test scenarios passed smoothly!");
+            System.out.println("====================================================");
+
+        } catch (Exception e) {
+            System.out.println("\n[FAIL] A diagnostic check failed verification!");
+            System.out.println("Error details: " + e.getMessage());
+            System.out.println("====================================================");
+        }
+    }
+
+    // Mock object infrastructure to simulate game states easily inside tests
+    private static class FakeState implements ExplorationState {
+        private final int dist;
+        FakeState(int dist) { this.dist = dist; }
+        @Override public int getDistanceToTarget() { return this.dist; }
+        @Override public long getCurrentLocation() { return 1L; }
+        @Override public Collection<NodeStatus> getNeighbours() { return java.util.Collections.emptyList(); }
+        @Override public void moveTo(long id) {}
     }
 }
