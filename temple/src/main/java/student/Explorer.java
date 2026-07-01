@@ -56,9 +56,9 @@ public class Explorer {
     private boolean dfsExplore(ExplorationState state, Set<Long> visited) {
         long currentId = state.getCurrentLocation();
 
-        //if distance to target is 0=standing on the Orb
-        if (state.getDistanceToTarget() == 0) {
-            return true;
+                // Refactored, using the new helper method to check for the Orb
+        if (isOrbFound(state)) {
+            return true; 
         }
 
         // marking our current tile as visited
@@ -78,9 +78,11 @@ public class Explorer {
 
         // here looping through our optimized list of neighbors
         for (NodeStatus neighbor : neighbors) {
+
+             long neighborId = neighbor.nodeID();
             
-            // if not visited this neighbor yet, try moving there
-            if (!visited.contains(neighborId)) {
+             // Refactored, using the new helper method to check if the node is safe to visit
+            if (shouldMoveToNode(neighborId, visited)) {
                 
                 // physically move the explorer to the neighbor's tile
                 state.moveTo(neighborId);
@@ -123,6 +125,23 @@ public class Explorer {
      *
      * @param state the information available at the current state
      */
+    
+    /**
+     * Helper Method 1: Checks if the explorer is currently standing on the Orb.
+     * Extracted to support isolated unit testing.
+     */
+    public boolean isOrbFound(ExplorationState state) {
+        return state.getDistanceToTarget() == 0;
+    }
+
+    /**
+     * Helper Method 2: Determines if a neighboring node is safe and unvisited.
+     * Extracted to support isolated unit testing.
+     */
+    public boolean shouldMoveToNode(long nodeId, Set<Long> visited) {
+        return !visited.contains(nodeId);
+    }
+    
     public void escape(EscapeState state) {
         //TODO: Escape from the cavern before time runs out. This is not required for individual assignment
     }
